@@ -87,6 +87,7 @@ export default function GameEngine() {
     if (e) e.preventDefault();
     if (!playerName.trim()) return;
     setGameState("PLAYING");
+    setRunning(true);
   };
 
   function playTone(freq = 440, duration = 0.06, type = "sine") {
@@ -831,6 +832,7 @@ if (!player.current.shotTimer) player.current.shotTimer = 0;
 
 // Simple handlers exposed in UI
 function restart() {
+  setLives(5);
   setGameState("START");
 }
 

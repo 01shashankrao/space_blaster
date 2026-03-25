@@ -9,8 +9,9 @@ export default function GameEngine() {
   const canvasRef = useRef(null);
 
  
-  const [gameState, setGameState] = useState("START"); // START, PLAYING, GAMEOVER
+  const [gameState, setGameState] = useState("START"); // START, NAME_PROMPT, PLAYING, GAMEOVER
   const [selectedShip, setSelectedShip] = useState(0); // Index of chosen ship
+  const [playerName, setPlayerName] = useState("");
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(5); // Increased to 5 per request
   const [level, setLevel] = useState(1);
@@ -75,13 +76,18 @@ export default function GameEngine() {
     frames.current = 0;
     
     planets.current = [
-      { x: rand(0, canvasRef.current.clientWidth), y: rand(-800, 0), r: rand(40, 120), color: `hsl(${rand(0, 360)}, 60%, 30%)`, speed: rand(10, 30) },
-      { x: rand(0, canvasRef.current.clientWidth), y: rand(-1600, -800), r: rand(60, 200), color: `hsl(${rand(0, 360)}, 40%, 20%)`, speed: rand(5, 15) }
+      { x: rand(0, canvasRef.current.clientWidth || 800), y: rand(-800, 0), r: rand(40, 120), color: `hsl(${rand(0, 360)}, 60%, 30%)`, speed: rand(10, 30) },
+      { x: rand(0, canvasRef.current.clientWidth || 800), y: rand(-1600, -800), r: rand(60, 200), color: `hsl(${rand(0, 360)}, 40%, 20%)`, speed: rand(5, 15) }
     ];
 
-    setGameState("PLAYING");
+    setGameState("NAME_PROMPT");
   };
 
+  const confirmName = (e) => {
+    if (e) e.preventDefault();
+    if (!playerName.trim()) return;
+    setGameState("PLAYING");
+  };
 
   function playTone(freq = 440, duration = 0.06, type = "sine") {
     if (!soundEnabled.current) return; // 🔇 mute safely
@@ -812,6 +818,13 @@ raf = requestAnimationFrame(loop);
   };
 }, [running, score, lives]); // re-run if these change (mostly running)
 
+useEffect(() => {
+  if (lives <= 0 && gameState !== "GAMEOVER") {
+    setGameState("GAMEOVER");
+    setRunning(false);
+  }
+}, [lives, gameState]);
+
 // Player ref default properties
 if (!player.current.shield) player.current.shield = 0;
 if (!player.current.shotTimer) player.current.shotTimer = 0;
@@ -823,21 +836,15 @@ function restart() {
 
 async function submitScore() {
   try {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      alert("You must be logged in to submit a score.");
-      return;
-    }
-
     const payload = {
+      name: playerName || "Anonymous",
       score: Number(score)
     };
 
     const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/leaderboard`, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
+        "Content-Type": "application/json"
       },
       body: JSON.stringify(payload)
     });
@@ -848,7 +855,7 @@ async function submitScore() {
     }
 
     const data = await res.json();
-    alert(`Score submitted successfully! Best Score: ${data.bestScore}`);
+    alert(`Score submitted successfully!`);
     console.log("Server response:", data);
   } catch (err) {
     console.error("Submit failed:", err);
@@ -892,6 +899,26 @@ return (
         >
           START GAME
         </button>
+      </div>
+    )}
+
+    {gameState === "NAME_PROMPT" && (
+      <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", zIndex: 20, background: "rgba(0,0,0,0.9)" }}>
+        <h2 style={{ fontSize: "36px", color: "#4fd1ff", marginBottom: "20px", textShadow: "0 0 10px #4fd1ff" }}>Enter Pilot Name</h2>
+        <form onSubmit={confirmName} style={{ display: "flex", flexDirection: "column", gap: "16px", alignItems: "center" }}>
+          <input 
+            autoFocus
+            value={playerName} 
+            onChange={e => setPlayerName(e.target.value)} 
+            placeholder="Your Name" 
+            style={{ padding: "12px", fontSize: "18px", borderRadius: "4px", border: "1px solid #4fd1ff", background: "rgba(0,0,0,0.5)", color: "#fff", textAlign: "center", width: "250px" }}
+            required
+            maxLength={15}
+          />
+          <button type="submit" style={{ padding: "12px 24px", fontSize: "18px", background: "#4fd1ff", color: "#000", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: "bold" }}>
+            Continue to Game
+          </button>
+        </form>
       </div>
     )}
 

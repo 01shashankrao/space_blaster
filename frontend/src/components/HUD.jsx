@@ -77,10 +77,10 @@ export default function HUD() {
                     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                       <span style={{ fontSize: "16px" }}>{getBadge(i)}</span>
                       <span style={{ fontWeight: i < 3 ? "bold" : "normal", color: i < 3 ? "#fff" : "#aaa" }}>
-                        {entry.nickname || entry.username}
+                        {entry.name}
                       </span>
                     </div>
-                    <strong style={{ color: "#4fd1ff", fontFamily: "monospace", fontSize: "16px" }}>{entry.bestScore}</strong>
+                    <strong style={{ color: "#4fd1ff", fontFamily: "monospace", fontSize: "16px" }}>{entry.score}</strong>
                   </li>
                 ))}
                 {list.length === 0 && <div style={{ textAlign: "center", color: "#666" }}>No scores yet!</div>}
